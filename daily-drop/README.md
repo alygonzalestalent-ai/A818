@@ -15,6 +15,8 @@ python3 server.py
 
 Then open http://127.0.0.1:8766/edit.html
 
+On a Mac you can skip the Terminal: double-click **Start Daily Drop.command**. The first time, right-click it and choose Open so macOS allows it.
+
 No real footage handy? `python3 make_sample_footage.py` makes a pretend memory card and prints what to type into **Find footage**.
 
 ## What each page does
