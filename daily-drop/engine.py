@@ -1,6 +1,6 @@
 """Daily Drop engine: finds footage, builds the cut, renders it, and makes the extras.
 
-Only needs Python 3.9+ and ffmpeg/ffprobe on PATH. Captions are optional and
+Only needs Python 3.9+ and ffmpeg (on PATH, or from `pip install imageio-ffmpeg`). Captions are optional and
 switch on when `faster-whisper` is installed.
 """
 import datetime as dt
@@ -55,6 +55,22 @@ EDIT_STEPS = [
     ("final", "Final 4K", "From the original clips"),
 ]
 
+
+
+def _find_ffmpeg():
+    """Uses ffmpeg from the system if it's there, otherwise the copy that comes with imageio-ffmpeg."""
+    if os.environ.get("DAILY_DROP_FFMPEG"):
+        return os.environ["DAILY_DROP_FFMPEG"]
+    if shutil.which("ffmpeg"):
+        return "ffmpeg"
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return None
+
+
+FF = _find_ffmpeg()
 _lock = threading.RLock()
 _state = None
 _worker = None
@@ -101,25 +117,20 @@ def run(cmd, **kw):
 
 
 def ffmpeg(args):
-    r = run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *args])
+    r = run([FF, "-hide_banner", "-loglevel", "error", "-y", *args])
     if r.returncode:
         raise RuntimeError("ffmpeg failed: " + r.stderr.strip()[-600:])
 
 
 def probe(path):
-    r = run(["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", path])
-    if r.returncode:
+    """Length, size and whether there's sound, read from ffmpeg itself (no ffprobe needed)."""
+    err = run([FF, "-hide_banner", "-i", path]).stderr
+    d = re.search(r"Duration: (\d+):(\d+):([\d.]+)", err)
+    v = re.search(r"Video:.*?\b(\d{2,5})x(\d{2,5})\b", err)
+    if not d or not v:
         return None
-    j = json.loads(r.stdout)
-    v = next((s for s in j.get("streams", []) if s.get("codec_type") == "video"), None)
-    if not v:
-        return None
-    return {
-        "duration": float(j["format"].get("duration") or v.get("duration") or 0),
-        "w": v.get("width"), "h": v.get("height"),
-        "has_audio": any(s.get("codec_type") == "audio" for s in j["streams"]),
-        "created": (j["format"].get("tags") or {}).get("creation_time"),
-    }
+    return {"duration": int(d[1]) * 3600 + int(d[2]) * 60 + float(d[3]), "w": int(v[1]), "h": int(v[2]),
+            "has_audio": "Audio:" in err}
 
 
 def fmt(sec):
@@ -259,7 +270,7 @@ def _edit(p):
     for i, c in enumerate(p["clips"]):
         e["status"] = f"Listening to {c['name']} · clip {i + 1} of {len(p['clips'])}"
         if "quiet" not in c or c.get("quiet_db") != rules["silence_db"]:
-            r = run(["ffmpeg", "-hide_banner", "-i", c["proxy"], "-af",
+            r = run([FF, "-hide_banner", "-i", c["proxy"], "-af",
                      f"silencedetect=noise={rules['silence_db']}dB:d=0.4", "-f", "null", "-"])
             starts = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", r.stderr)]
             ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", r.stderr)]

@@ -19,16 +19,13 @@ mkdir -p "$DEST"
 rsync -a "$TMP"/*/daily-drop/ "$DEST/"          # keeps your library and settings on re-install
 rm -rf "$TMP"
 
-say "2/4  Checking the tools it needs"
-export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-if ! command -v brew >/dev/null; then
-  echo "Installing Homebrew (it will ask for your Mac password once)..."
-  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-  export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-fi
-command -v ffmpeg >/dev/null || brew install ffmpeg
-python3 -c 'import sys; assert sys.version_info >= (3, 9)' 2>/dev/null || brew install python
-PY="$(command -v python3)"
+say "2/4  Getting the tools it needs (no password required)"
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+uv venv --quiet --allow-existing --python 3.12 "$DEST/.venv"
+uv pip install --quiet --python "$DEST/.venv/bin/python" imageio-ffmpeg
+PY="$DEST/.venv/bin/python"
 
 say "3/4  Setting it to run in the background"
 mkdir -p "$HOME/Library/LaunchAgents"

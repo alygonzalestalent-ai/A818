@@ -2,3 +2,4 @@ data/
 library/
 sample_card/
 __pycache__/
+.venv/

@@ -145,9 +145,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    import shutil
-    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
-        sys.exit("Daily Drop needs ffmpeg. Mac: brew install ffmpeg   Windows: winget install ffmpeg")
+    if not engine.FF:
+        sys.exit("Daily Drop needs ffmpeg. Run: pip install imageio-ffmpeg   (or on a Mac: brew install ffmpeg)")
     engine.state()
     print(f"Daily Drop is running:  http://127.0.0.1:{PORT}/edit.html   (Ctrl+C to stop)")
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

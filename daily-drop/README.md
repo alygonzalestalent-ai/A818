@@ -6,7 +6,13 @@ Built from the walkthrough in [this video](https://www.tiktok.com/@builtxzero/vi
 
 ## Run it
 
-You need Python 3.9+ and ffmpeg (`brew install ffmpeg` on a Mac).
+**On a Mac, one line in Terminal sets everything up** (no password needed), keeps it running in the background and puts a Daily Drop icon on your Desktop:
+
+```
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/alygonzalestalent-ai/A818/claude/modest-davinci-wnn1yw/daily-drop/install.sh)"
+```
+
+To run it by hand instead you need Python 3.9+ and ffmpeg (`brew install ffmpeg`, or `pip install imageio-ffmpeg`).
 
 ```
 cd daily-drop
